@@ -25,12 +25,45 @@ jobs:
         run: |
           bash scripts/bootstrap_android.sh
           flutter pub get
-      - name: 静态分析（列出全部问题，不阻断）
+      - name: Gradle 全局镜像（绕开 Maven Central 429）
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                  maven { url 'https://maven.aliyun.com/repository/google' }
+                  maven { url 'https://maven.aliyun.com/repository/central' }
+                  gradlePluginPortal()
+                  google()
+                  mavenCentral()
+              }
+          }
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                      maven { url 'https://maven.aliyun.com/repository/google' }
+                      maven { url 'https://maven.aliyun.com/repository/central' }
+                      google()
+                      mavenCentral()
+                  }
+              }
+              repositories {
+                  maven { url 'https://maven.aliyun.com/repository/google' }
+                  maven { url 'https://maven.aliyun.com/repository/central' }
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
+      - name: 静态分析（列出问题，不阻断）
         working-directory: src/Vacplayer
         run: flutter analyze --no-fatal-infos || true
-      - name: 出包
+      - name: 出包（429 时等 40 秒重试一次）
         working-directory: src/Vacplayer
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release || (echo "retry after 40s"; sleep 40; flutter build apk --release)
       - uses: actions/upload-artifact@v4
         with:
           name: vacplayer-apk
