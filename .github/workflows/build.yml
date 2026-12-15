@@ -25,45 +25,18 @@ jobs:
         run: |
           bash scripts/bootstrap_android.sh
           flutter pub get
-      - name: Gradle 全局镜像（绕开 Maven Central 429）
+      - name: Gradle 镜像（只改 settings 级，避免 FAIL_ON_PROJECT_REPOS）
         run: |
           mkdir -p ~/.gradle
-          cat > ~/.gradle/init.gradle <<'EOF'
-          settingsEvaluated { settings ->
-              settings.pluginManagement.repositories {
-                  maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-                  maven { url 'https://maven.aliyun.com/repository/google' }
-                  maven { url 'https://maven.aliyun.com/repository/central' }
-                  gradlePluginPortal()
-                  google()
-                  mavenCentral()
-              }
-          }
-          allprojects {
-              buildscript {
-                  repositories {
-                      maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-                      maven { url 'https://maven.aliyun.com/repository/google' }
-                      maven { url 'https://maven.aliyun.com/repository/central' }
-                      google()
-                      mavenCentral()
-                  }
-              }
-              repositories {
-                  maven { url 'https://maven.aliyun.com/repository/google' }
-                  maven { url 'https://maven.aliyun.com/repository/central' }
-                  google()
-                  mavenCentral()
-              }
-          }
-          EOF
-      - name: 静态分析（列出问题，不阻断）
+          echo 'c2V0dGluZ3NFdmFsdWF0ZWQgeyBzZXR0aW5ncyAtPgogICAgc2V0dGluZ3MucGx1Z2luTWFuYWdlbWVudC5yZXBvc2l0b3JpZXMgewogICAgICAgIG1hdmVuIHsgdXJsICdodHRwczovL21hdmVuLmFsaXl1bi5jb20vcmVwb3NpdG9yeS9ncmFkbGUtcGx1Z2luJyB9CiAgICAgICAgbWF2ZW4geyB1cmwgJ2h0dHBzOi8vbWF2ZW4uYWxpeXVuLmNvbS9yZXBvc2l0b3J5L2dvb2dsZScgfQogICAgICAgIG1hdmVuIHsgdXJsICdodHRwczovL21hdmVuLmFsaXl1bi5jb20vcmVwb3NpdG9yeS9jZW50cmFsJyB9CiAgICAgICAgZ3JhZGxlUGx1Z2luUG9ydGFsKCkKICAgIH0KICAgIHNldHRpbmdzLmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudC5yZXBvc2l0b3JpZXMgewogICAgICAgIG1hdmVuIHsgdXJsICdodHRwczovL21hdmVuLmFsaXl1bi5jb20vcmVwb3NpdG9yeS9nb29nbGUnIH0KICAgICAgICBtYXZlbiB7IHVybCAnaHR0cHM6Ly9tYXZlbi5hbGl5dW4uY29tL3JlcG9zaXRvcnkvY2VudHJhbCcgfQogICAgfQp9Cg==' | base64 -d > ~/.gradle/init.gradle
+          cat ~/.gradle/init.gradle
+      - name: 静态分析（不阻断）
         working-directory: src/Vacplayer
         run: flutter analyze --no-fatal-infos || true
-      - name: 出包（429 时等 40 秒重试一次）
+      - name: 出包（失败等 40 秒重试一次）
         working-directory: src/Vacplayer
         run: |
-          flutter build apk --release || (echo "retry after 40s"; sleep 40; flutter build apk --release)
+          flutter build apk --release || (echo retry; sleep 40; flutter build apk --release)
       - uses: actions/upload-artifact@v4
         with:
           name: vacplayer-apk
