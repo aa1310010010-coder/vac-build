@@ -20,12 +20,17 @@ jobs:
         run: |
           mkdir -p src
           unzip -q Vacplayer-1.0.0-src.zip -d src
-      - name: 生成 android 宿主并出包
+      - name: 生成 android 宿主 + 依赖
         working-directory: src/Vacplayer
         run: |
           bash scripts/bootstrap_android.sh
           flutter pub get
-          flutter build apk --release
+      - name: 静态分析（列出全部问题，不阻断）
+        working-directory: src/Vacplayer
+        run: flutter analyze --no-fatal-infos || true
+      - name: 出包
+        working-directory: src/Vacplayer
+        run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: vacplayer-apk
